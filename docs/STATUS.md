@@ -15,12 +15,14 @@ Cập nhật: 2026-11-28
 | 8 | UNKNOWN (tên chưa được cung cấp) | Chưa bắt đầu | Owner |
 
 ## Repository (kiểm tra ngày 2026-11-28)
-| Branch | Commit |
+| Branch | Commit tại lần kiểm tra |
 |---|---|
 | `main` | `334088e0798a791b9a0c62df09218334fc26c3fa` |
-| `project-documentation-init` | `16810a28eb2a9f8363ecf8d6ddea6df02e30f999` |
+| `project-documentation-init` | `f16cde1c738425c1b636556f253676cf6e14e01c` |
 
-File có trên `project-documentation-init` tại `16810a2`, thêm sau `334088e`:
+Commit của branch tài liệu sẽ thay đổi sau các lần cập nhật tiếp theo.
+
+File có trên `project-documentation-init`, thêm sau `334088e`:
 - `CLAUDE.md`
 - `docs/PROJECT_OVERVIEW.md`
 - `docs/CODEBASE_MAP.md`
@@ -30,7 +32,7 @@ File có trên `project-documentation-init` tại `16810a2`, thêm sau `334088e`
 - `docs/STATUS.md`
 - `docs/tasks/TASK_TEMPLATE.md`
 - `demo/grounding_dino_ppe_optimized_timing_yolosync.py`
-  (custom development candidate, chưa được duyệt là bản cuối)
+  (script inference chính thức, DEC-09; thêm ở commit `16810a2`)
 
 Số dòng của `NEW` gắn với `16810a2`. Số dòng của `OLD` và `EVAL` gắn với `334088e`;
 hai file này không đổi tại `16810a2`.
@@ -47,7 +49,7 @@ hai file này không đổi tại `16810a2`.
 - Mọi audit là đọc tĩnh. Các audit không chạy inference, evaluation, benchmark hay build.
 
 ## Việc đang chờ
-- [ ] Owner review đề xuất chỉnh sửa tài liệu.
+- [ ] Hoàn tất cập nhật tài liệu Stage 4.
 - [ ] Final secret check (Stage 1). Chưa được ghi nhận là đã thực hiện.
 - [ ] Đưa nội dung lên `main` khi owner quyết định.
 - [ ] Cho Claude Project: thêm `/CLAUDE.md`, `/docs/` và
@@ -58,6 +60,7 @@ Stage 5–8 chưa bắt đầu. Không bắt đầu Stage 5 khi chưa có phê d
 
 ## Handoff
 - **Đã làm:** audit; 8 file tài liệu và `yolosync` đã có trên `project-documentation-init`.
-- **Chưa hoàn tất:** chỉnh sửa tài liệu Stage 4; secret check; đưa lên `main`.
+- **Quyết định mới:** DEC-09, `yolosync` là script inference chính thức.
+- **Chưa hoàn tất:** cập nhật tài liệu Stage 4; secret check; đưa lên `main`.
 - **Câu hỏi mở:** Q-02 đến Q-05 trong `DECISIONS.md`.
-- **Bước kế tiếp:** chờ owner review.
+- **Bước kế tiếp:** owner review bản cập nhật tài liệu.
