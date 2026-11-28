@@ -1,24 +1,29 @@
 # Decisions, Issues, Recommendations
 
-## 1. Quyết định hiện hành
+## 1. Quyết định
 Chỉ ghi điều owner hoặc Project instructions đã nêu rõ.
 
 | ID | Quyết định | Nguồn |
 |---|---|---|
 | DEC-01 | Giữ nguyên GroundingDINO gốc trừ khi được cho phép; không đổi inference, metric, threshold, benchmark ngoài phạm vi duyệt | Project instructions |
 | DEC-02 | Chờ phê duyệt trước khi sửa code | Project instructions |
-| DEC-03 | `NEW` (`yolosync`) được coi là **ứng viên** implementation mới hơn; chưa được duyệt là bản chính thức | Owner |
+| DEC-03 | ~~`NEW` là ứng viên, chưa được duyệt là bản chính thức~~ **Được thay bằng DEC-09** | Owner |
 | DEC-04 | Priority Audit đã hoàn tất, là tham chiếu kỹ thuật hiện hành; không audit lại | Owner, 2026-11-28 |
-| DEC-05 | Không chạy test Phần E, inference, evaluation, training, benchmark; không sửa code inference/evaluation; không thêm phase validation riêng | Owner, 2026-11-28 |
+| DEC-05 | **Chỉ áp dụng cho Priority Audit và bước làm tài liệu từ kết quả audit đó:** không chạy test Phần E, inference, evaluation, training, benchmark; không sửa code inference/evaluation; không thêm phase validation riêng. **Không phải giới hạn vĩnh viễn** cho việc phát triển dự án | Owner, 2026-11-28 |
 | DEC-06 | Roadmap 8 stage là roadmap chính; Stage 4 dùng đúng bộ 8 file tài liệu, không thêm file | Owner, 2026-11-28 |
 | DEC-07 | Phạm vi `combined` của audit không phải giới hạn vĩnh viễn của dự án | Owner, 2026-11-28 |
-| DEC-08 | Khuyến nghị không tự thành quyết định; E3–E9 không phải task được duyệt | Owner, 2026-11-28 |
+| DEC-08 | Khuyến nghị không tự thành quyết định. Tại 2026-11-28, E3–E9 không phải task được duyệt; đây không phải lệnh cấm vĩnh viễn | Owner, 2026-11-28 |
+| DEC-09 | `demo/grounding_dino_ppe_optimized_timing_yolosync.py` là **script inference chính thức** của dự án. Quyết định này chưa chốt prompt mode, threshold, synonyms, evaluator hay cách đo FPS | Owner, 2026-11-28 |
 
 DEC-06 thay thế mọi đề xuất cấu trúc tài liệu trước đó.
 
-## 2. Chưa quyết định
-- Q-01: Đưa `NEW` vào repository hay không.
-- Q-02: Script, prompt mode và threshold chính thức.
+Hết phạm vi của DEC-05 không có nghĩa là một thí nghiệm hay thay đổi nào đã được
+duyệt. Mỗi task mới theo DEC-01, DEC-02 và phạm vi được giao cho task đó.
+
+## 2. Câu hỏi mở
+- Q-01: **Đã giải quyết** (2026-11-28): `NEW` đã được thêm vào
+  `project-documentation-init` (commit `16810a2`).
+- Q-02: Prompt mode và threshold chính thức. (Script đã chốt ở DEC-09.)
 - Q-03: Evaluator và định nghĩa metric chính thức.
 - Q-04: Dataset, split và class mapping chính thức.
 - Q-05: Cách đo FPS chính thức.
@@ -71,7 +76,7 @@ Các mục khác **chưa được đánh giá đầy đủ cho `NEW`**.
 | REC-02 | Mô tả đúng pipeline và metric khi báo cáo |
 | REC-03 | Chọn threshold, synonyms trên validation set rồi khóa trước khi chấm test |
 | REC-04 | Xác định version Ultralytics và kiểm tra tính khớp của dữ liệu, output |
-| REC-05 | Kiểm chứng `NEW` trước khi dùng làm nguồn số liệu chính thức; đưa vào Git khi được duyệt |
+| REC-05 | Kiểm chứng `NEW` trước khi dùng số liệu của nó làm kết quả chính thức |
 | REC-06 | Thêm bước chặn lỗi, run manifest và khóa môi trường |
 
 Việc ghi ở đây không cho phép thực hiện.
