@@ -5,10 +5,13 @@
 - Commit tham chiếu: `856dde20aee659246248e20734ef9ba5214f5e44`
 - Cách xác định: so blob qua 84 commit lấy được từ default branch; đây là commit khớp
   nhiều file nhất. `VERIFIED-STATIC`
-- Giới hạn: là baseline khớp nhất về **nội dung**, không chứng minh repo được tạo từ
-  đúng commit đó. Chưa xét branch khác. Không so file mode.
+- Giới hạn của phương pháp so blob: đây là baseline khớp nhất về **nội dung**, không
+  tự chứng minh repo được tạo từ đúng commit đó. Chưa xét branch khác. Không so file mode.
 
-## 2. Phân loại file tại `334088e`
+## 2. Phân loại file tại `334088e` (dữ liệu lịch sử)
+
+Bảng này là kết quả audit của 83 file tại `334088e`, không tính các file thêm sau.
+
 | Phân loại | Số lượng | Nội dung |
 |---|---|---|
 | Verified upstream (blob giống hệt) | 63 | Gồm 40/42 file trong `groundingdino/`, `README.md`, `LICENSE`, `Dockerfile`, `environment.yaml`, `requirements.txt`, `docker_test.py`, `demo/test_ap_on_coco.py` |
@@ -19,6 +22,15 @@
 - "Custom" không có nghĩa là viết mới từ đầu.
 - `version.py`: đường dẫn có trong lịch sử upstream, chưa so blob bản cũ; có thể được
   `setup.py` (`write_version_file`) sinh ra (`INFERENCE`).
+
+### Bổ sung custom sau `334088e` (không tính vào bảng trên)
+| File | Commit | Phân loại, trạng thái |
+|---|---|---|
+| `demo/grounding_dino_ppe_optimized_timing_yolosync.py` | `16810a2` | Custom; script inference chính thức của dự án (DEC-09) |
+
+File này không nằm trong đợt so blob phân loại 83 file. Việc ghi là custom theo
+owner (`STATED`). "Chính thức" không có nghĩa đây là GroundingDINO gốc.
+Các file tài liệu thêm sau `334088e` không thuộc phân loại code này.
 
 ## 3. File upstream đã sửa `VERIFIED-STATIC`
 | File | Thay đổi |
@@ -37,7 +49,8 @@
 
 ## 4. Pipeline PPE (`combined`) khác GroundingDINO gốc
 Ký hiệu: `UP` = `demo/inference_on_a_image.py`, `UPT` = `demo/test_ap_on_coco.py`,
-đều tại `856dde2`. `NEW`: xem `CODEBASE_MAP.md`.
+đều tại `856dde2`. `NEW` = `demo/grounding_dino_ppe_optimized_timing_yolosync.py`
+(xem `CODEBASE_MAP.md`).
 
 **Giữ lại theo đọc tĩnh:** cách load checkpoint (`strict=False`), transform 800/1333,
 forward `no_grad`, sigmoid, box `cxcywh` chuẩn hóa.
