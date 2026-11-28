@@ -2,43 +2,62 @@
 
 Cập nhật: 2026-11-28
 
-## Roadmap
+## Roadmap (roadmap 8 stage gốc)
 | Stage | Nội dung | Trạng thái | Nguồn |
 |---|---|---|---|
-| 1 | Repository protection and branch creation | Hoàn thành, **còn chờ final secret check** | Owner; branch đã xác minh |
-| 2 | Claude Project setup | Gần hoàn thành | Owner; phần còn lại: UNKNOWN |
+| 1 | Repository protection and branch creation | Hoàn thành, **còn chờ final secret check** | Owner |
+| 2 | Claude Project setup | Gần hoàn thành; phần còn lại: UNKNOWN | Owner |
 | 3 | Repository audit (AUDIT 01–03, Priority Audit) | Hoàn thành | Owner |
-| 4 | Project documentation | **Đang làm: chờ duyệt bản nháp** | Owner |
-| 5–8 | Tên và nội dung chưa được ghi ở đây | Chưa bắt đầu | Owner |
+| 4 | Project documentation | **Đang làm:** 8 file đã có trên branch tài liệu; đang chỉnh sửa | Owner; Git |
+| 5 | UNKNOWN (tên chưa được cung cấp) | Chưa bắt đầu | Owner |
+| 6 | UNKNOWN (tên chưa được cung cấp) | Chưa bắt đầu | Owner |
+| 7 | UNKNOWN (tên chưa được cung cấp) | Chưa bắt đầu | Owner |
+| 8 | UNKNOWN (tên chưa được cung cấp) | Chưa bắt đầu | Owner |
 
-## Repository
-- `main` và `project-documentation-init` cùng trỏ `334088e` khi kiểm tra gần nhất
-  trong ngày 2026-11-28.
-- Snapshot này chưa có `CLAUDE.md` hay `docs/`.
-- `NEW` chưa có trong repo.
-- Các số dòng trong tài liệu gắn với `334088e`, kể cả khi `HEAD` đổi sau này.
+## Repository (kiểm tra ngày 2026-11-28)
+| Branch | Commit |
+|---|---|
+| `main` | `334088e0798a791b9a0c62df09218334fc26c3fa` |
+| `project-documentation-init` | `16810a28eb2a9f8363ecf8d6ddea6df02e30f999` |
+
+File có trên `project-documentation-init` tại `16810a2`, thêm sau `334088e`:
+- `CLAUDE.md`
+- `docs/PROJECT_OVERVIEW.md`
+- `docs/CODEBASE_MAP.md`
+- `docs/UPSTREAM_BASELINE.md`
+- `docs/EXPERIMENT_PROTOCOL.md`
+- `docs/DECISIONS.md`
+- `docs/STATUS.md`
+- `docs/tasks/TASK_TEMPLATE.md`
+- `demo/grounding_dino_ppe_optimized_timing_yolosync.py`
+  (custom development candidate, chưa được duyệt là bản cuối)
+
+Số dòng của `NEW` gắn với `16810a2`. Số dòng của `OLD` và `EVAL` gắn với `334088e`;
+hai file này không đổi tại `16810a2`.
 
 ## Claude Project sync
 - Source: GitHub, branch `main`, có bộ lọc.
-- Bộ lọc hiện không gồm `/CLAUDE.md` và `/docs/`.
+- Tại lần kiểm tra cấu hình trong ngày 2026-11-28 (trước khi tài liệu được commit),
+  bộ lọc không gồm `/CLAUDE.md`, `/docs/` hay file `yolosync`.
+  Cấu hình hiện tại: cần kiểm tra lại.
 
 ## Ghi chú về audit
-- Priority Audit: tham chiếu hiện hành.
+- Priority Audit: tham chiếu kỹ thuật hiện hành. Giới hạn của nó: xem DEC-05.
 - Audit 03 chỉ áp dụng cho `OLD` và `EVAL`; đợt Audit 03 cho `NEW` bị dừng, chưa hoàn thành.
-- Mọi audit là đọc tĩnh. Không chạy inference, evaluation, benchmark hay build.
+- Mọi audit là đọc tĩnh. Các audit không chạy inference, evaluation, benchmark hay build.
 
 ## Việc đang chờ
-- [ ] Owner duyệt 8 bản nháp.
+- [ ] Owner review đề xuất chỉnh sửa tài liệu.
 - [ ] Final secret check (Stage 1). Chưa được ghi nhận là đã thực hiện.
-- [ ] Sau khi duyệt: đưa tài liệu vào repo theo cách owner chọn.
-- [ ] Để Claude Project đọc được: tài liệu phải có trên `main`, và owner thêm
-      `/CLAUDE.md`, `/docs/` vào bộ lọc sync, rồi kiểm tra lại.
+- [ ] Đưa nội dung lên `main` khi owner quyết định.
+- [ ] Cho Claude Project: thêm `/CLAUDE.md`, `/docs/` và
+      `/demo/grounding_dino_ppe_optimized_timing_yolosync.py` vào bộ lọc sync, rồi kiểm tra.
 - [ ] Owner xác nhận các thông tin `STATED` trong `PROJECT_OVERVIEW.md`.
 
-Không bắt đầu Stage 5 khi chưa có phê duyệt.
+Stage 5–8 chưa bắt đầu. Không bắt đầu Stage 5 khi chưa có phê duyệt.
 
 ## Handoff
-- **Đã làm:** audit; soạn bản nháp tài liệu Stage 4.
-- **Chưa làm:** ghi tài liệu vào repo, commit, push; secret check.
-- **Câu hỏi mở:** Q-01 đến Q-05 trong `DECISIONS.md`.
+- **Đã làm:** audit; 8 file tài liệu và `yolosync` đã có trên `project-documentation-init`.
+- **Chưa hoàn tất:** chỉnh sửa tài liệu Stage 4; secret check; đưa lên `main`.
+- **Câu hỏi mở:** Q-02 đến Q-05 trong `DECISIONS.md`.
 - **Bước kế tiếp:** chờ owner review.
