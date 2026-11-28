@@ -8,6 +8,8 @@ PPE Detection dựa trên GroundingDINO. (Nguồn: mô tả Claude Project.)
 
 ## Thành phần chính
 - Bản sao GroundingDINO, kèm script custom trong `demo/`. `VERIFIED-STATIC`
+- Script inference chính thức: `demo/grounding_dino_ppe_optimized_timing_yolosync.py`
+  (DEC-09).
 - Config có trong repo: `groundingdino/config/GroundingDINO_SwinT_OGC.py`
   (`num_queries=900`, `max_text_len=256`, text encoder `bert-base-uncased`,
   `sub_sentence_present=True`). `VERIFIED-STATIC`
@@ -16,7 +18,10 @@ PPE Detection dựa trên GroundingDINO. (Nguồn: mô tả Claude Project.)
 ## Repository
 - GitHub: `giaosuMinh123/ppe-groundingdino`
 - Snapshot đã audit: `334088e0798a791b9a0c62df09218334fc26c3fa`
-- Bản `yolosync` chưa có trong repo (xem `CODEBASE_MAP.md`).
+- `demo/grounding_dino_ppe_optimized_timing_yolosync.py` được thêm sau đó, ở commit
+  `16810a28eb2a9f8363ecf8d6ddea6df02e30f999` trên branch `project-documentation-init`.
+  Tại lần kiểm tra 2026-11-28, file chưa có trên `main`.
+- File này là code custom (xem `CODEBASE_MAP.md`).
 
 ## Class definitions
 
