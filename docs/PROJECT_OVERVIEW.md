@@ -55,14 +55,18 @@ Hai script `grounding_dino_ppe_optimized_timing.py` và `evaluate_visualize.py`
 11 class còn lại giữ nguyên tên. File này có được dùng trong các run hay không: `UNKNOWN`.
 
 ### Các danh sách khác `VERIFIED-STATIC`
-- `demo/classes_5.txt`: `helmet`, `lamp`, `mask`, `shoes`, `suit`. Mục đích sử dụng: `UNKNOWN`.
+- `demo/classes_5.txt`: **đã xóa** ở commit `c510687`. Nội dung tại `334088e`:
+  `helmet`, `lamp`, `mask`, `shoes`, `suit`. Mục đích sử dụng và lý do xóa: `UNKNOWN`.
 - Danh sách hard-code trong pipeline P1 không khớp `classes.txt`:
 
 | File trong `demo/` | Số class | Cách viết đáng chú ý |
 |---|---|---|
-| `inference_on_a_image_3.py` | 16 | `ear-mufs`, `hea` |
 | `compare_yolo_txt.py` | 16 | `ear-mufs`, `head` |
 | `overall_eval_from_compare_csv.py` | 16 | `ear-mufs`, `hea` |
+
+Lịch sử: `inference_on_a_image_3.py` (tại `334088e`) cũng hard-code 16 class, với cách
+viết `ear-mufs`, `hea`. File đã xóa ở commit `9da03de`. Trạng thái P1: xem
+`CODEBASE_MAP.md`, mục 4.
 
 Danh sách nào khớp với dataset: `UNKNOWN`.
 
