@@ -62,12 +62,14 @@ Outputs per image (<stem> = "pred-<image id>"):
 import argparse
 import json
 import os
+import time
 from pathlib import Path
 
 import numpy as np
 import torch
 from PIL import Image, ImageDraw, ImageFont
 from torchvision.ops import batched_nms, nms
+import torchvision.transforms.functional as TF
 
 import groundingdino.datasets.transforms as T
 from groundingdino.models import build_model
@@ -82,6 +84,26 @@ IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 # --------------------------------------------------------------------------
 # Class list, synonyms, and caption / token_spans construction
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# Speed measurement (same three stages as the Ultralytics "Speed:" line)
+# Matched to `yolo val` (BaseValidator.__call__): the dataloader work is NOT timed.
+#   NOT timed   : read + decode + convert + resize the image on the CPU (= YOLO dataloader),
+#                 reported separately as "load_ms" and left out of FPS
+#   preprocess  : copy uint8 tensor to the device, float, /255, mean/std normalise (= YOLO preprocess)
+#   inference   : model forward pass(es) only (includes the text encoder)
+#   postprocess : sigmoid, class scores, capture threshold, NMS
+# Writing the .csv/.txt/.jpg files is NOT counted (Ultralytics does not either).
+# --------------------------------------------------------------------------
+TIMER = {"forward": 0.0}   # filled inside the inference functions
+SPEED_ROWS = []                              # one (pre, inf, post, load) tuple in seconds per image
+
+
+def _sync(device: str):
+    """GPU work is asynchronous; wait for it so the clock measures real compute time."""
+    if device == "cuda":
+        torch.cuda.synchronize()
+
+
 def load_class_names(classes_path: str) -> list[str]:
     """Read classes.txt (one name per line) and return lower-cased names in id order."""
     with open(classes_path, "r", encoding="utf-8") as f:
@@ -168,6 +190,31 @@ def load_image(image_path: str):
     return image_pil, image
 
 
+_NORM = {}
+
+
+def load_image_uint8(image_path: str):
+    """NOT timed (= YOLO dataloader): decode, RGB, resize to short side 800 (max 1333).
+    Returns the original PIL image and a contiguous uint8 CHW tensor on the CPU."""
+    image_pil = Image.open(image_path).convert("RGB")
+    resized, _ = T.RandomResize([800], max_size=1333)(image_pil, None)
+    return image_pil, TF.pil_to_tensor(resized).contiguous()
+
+
+def preprocess_on_device(img_uint8, device: str):
+    """Timed as 'preprocess' (= YOLO preprocess): to device, float, /255, mean/std.
+    Same maths as ToTensor + Normalize in load_image, but done on the device."""
+    if device not in _NORM:
+        _NORM[device] = (
+            torch.tensor([0.485, 0.456, 0.406], dtype=torch.float32, device=device).view(3, 1, 1),
+            torch.tensor([0.229, 0.224, 0.225], dtype=torch.float32, device=device).view(3, 1, 1),
+        )
+    mean, std = _NORM[device]
+    image = img_uint8.to(device).float()
+    image.div_(255.0).sub_(mean).div_(std)
+    return image
+
+
 def resolve_device(cpu_only: bool) -> str:
     """Return "cpu" or "cuda"; fall back to CPU when CUDA is unavailable instead of crashing."""
     if cpu_only:
@@ -187,7 +234,23 @@ def load_model(model_config_path: str, model_checkpoint_path: str, cpu_only: boo
     load_res = model.load_state_dict(clean_state_dict(checkpoint["model"]), strict=False)
     print(f"[load_model] {load_res}")
     model.eval()
-    return model
+    return model.to(args.device)   # moved to the device ONCE (not per image)
+
+
+_TEXT_CACHE = {}
+
+
+def get_text_inputs(model, search_terms, device):
+    """caption + positive_maps depend only on the class list, never on the image,
+    so they are built once and reused (same values as building them per image)."""
+    key = (tuple(search_terms), device)
+    if key not in _TEXT_CACHE:
+        caption, token_spans = build_caption_and_token_spans(search_terms)
+        positive_maps = create_positive_map_from_span(
+            model.tokenizer(caption), token_span=token_spans
+        ).to(device)  # (num_classes, 256): which tokens belong to which class
+        _TEXT_CACHE[key] = (caption, positive_maps)
+    return _TEXT_CACHE[key]
 
 
 # --------------------------------------------------------------------------
@@ -224,49 +287,35 @@ def get_grounding_output_multiclass(
         class_ids: list[int] of length N, indices into class_names.
         scores: list[float] of length N.
     """
-    caption, token_spans = build_caption_and_token_spans(search_terms)
-
     device = resolve_device(cpu_only)
-    model = model.to(device)
-    image = image.to(device)
+    caption, positive_maps = get_text_inputs(model, search_terms, device)  # cached
 
+    t = time.perf_counter()
     outputs = model(image[None], captions=[caption])
+    _sync(device)
+    TIMER["forward"] += time.perf_counter() - t
     logits = outputs["pred_logits"].sigmoid()[0]  # (num_queries, 256 text tokens)
     boxes = outputs["pred_boxes"][0]  # (num_queries, 4), cxcywh normalised
-
-    positive_maps = create_positive_map_from_span(
-        model.tokenizer(caption), token_span=token_spans
-    ).to(device)  # (num_classes, 256): which tokens belong to which class
 
     # Per-class score of every query: average of that class's token scores.
     logits_for_class = positive_maps @ logits.T  # (num_classes, num_queries)
 
-    all_boxes, all_scores, all_class_ids = [], [], []
-
-    for class_id, logit_c in enumerate(logits_for_class):
-        mask = logit_c > capture_threshold
-        if mask.sum() == 0:
-            continue
-        boxes_c = boxes[mask].cpu()
-        scores_c = logit_c[mask].cpu()
-
-        all_boxes.append(boxes_c)
-        all_scores.append(scores_c)
-        all_class_ids.extend([class_id] * boxes_c.shape[0])
-
-    if not all_boxes:
+    # Everything below stays on the device (as in yolo val): one nonzero() instead of
+    # up to num_classes .cpu() copies, and NMS runs on the device. Order of the candidates
+    # is the same as before (class by class, queries ascending).
+    mask = logits_for_class > capture_threshold           # (num_classes, num_queries)
+    class_idx, query_idx = mask.nonzero(as_tuple=True)
+    if class_idx.numel() == 0:
         return torch.empty((0, 4)), [], []
-
-    boxes_cat = torch.cat(all_boxes, dim=0)
-    scores_cat = torch.cat(all_scores, dim=0)
-    class_ids_t = torch.tensor(all_class_ids, dtype=torch.int64)
+    boxes_cat = boxes[query_idx]
+    scores_cat = logits_for_class[class_idx, query_idx]
 
     # Per-class NMS: a box only competes with boxes of the same class.
     boxes_xyxy = box_ops.box_cxcywh_to_xyxy(boxes_cat)
-    keep = batched_nms(boxes_xyxy, scores_cat, class_ids_t, nms_threshold)
+    keep = batched_nms(boxes_xyxy, scores_cat, class_idx, nms_threshold)
 
-    boxes_filt = boxes_cat[keep]
-    class_ids = class_ids_t[keep].tolist()
+    boxes_filt = boxes_cat[keep].cpu()
+    class_ids = class_idx[keep].tolist()
     scores = scores_cat[keep].tolist()
 
     return boxes_filt, class_ids, scores
@@ -299,8 +348,6 @@ def get_grounding_output_per_class(
     Args and Returns: same as get_grounding_output_multiclass.
     """
     device = resolve_device(cpu_only)
-    model = model.to(device)
-    image = image.to(device)
 
     all_boxes, all_scores, all_class_ids = [], [], []
 
@@ -309,7 +356,10 @@ def get_grounding_output_per_class(
         if not caption.endswith("."):
             caption = caption + " ."
 
+        t = time.perf_counter()
         outputs = model(image[None], captions=[caption])
+        _sync(device)
+        TIMER["forward"] += time.perf_counter() - t
         logits = outputs["pred_logits"].sigmoid()[0]  # (num_queries, 256 text tokens)
         boxes = outputs["pred_boxes"][0]  # (num_queries, 4), cxcywh normalised
 
@@ -401,7 +451,17 @@ def process_one_image(model, image_path, class_names, output_dir, args):
     image_id = stem.split("-")[-1] if "-" in stem else stem
     output_stem = f"pred-{image_id}"
 
-    image_pil, image = load_image(str(image_path))
+    device = resolve_device(args.cpu_only)
+    # NOT timed (= YOLO dataloader). Its duration is kept separately as load_ms.
+    t_load = time.perf_counter()
+    image_pil, img_uint8 = load_image_uint8(str(image_path))
+    t_load = time.perf_counter() - t_load
+    # Timed preprocess (= YOLO preprocess): to device, float, /255, mean/std.
+    _sync(device)
+    t_pre = time.perf_counter()
+    image = preprocess_on_device(img_uint8, device)
+    _sync(device)
+    t_pre = time.perf_counter() - t_pre
 
     infer_fn = (
         get_grounding_output_per_class
@@ -414,6 +474,8 @@ def process_one_image(model, image_path, class_names, output_dir, args):
     # Inference uses the LOW capture threshold so every candidate that might
     # matter for PR curves / mAP is kept; the display threshold comes later.
     active = args.active_ids
+    TIMER["forward"] = 0.0
+    t_infer = time.perf_counter()
     boxes_filt, class_ids, scores = infer_fn(
         model=model,
         image=image,
@@ -423,6 +485,14 @@ def process_one_image(model, image_path, class_names, output_dir, args):
         nms_threshold=args.nms_threshold,
         cpu_only=args.cpu_only,
     )
+    t_infer = time.perf_counter() - t_infer
+    # Whole infer_fn time = forward + (sigmoid, threshold, NMS) -> the rest is postprocess.
+    SPEED_ROWS.append((
+        t_pre,
+        TIMER["forward"],
+        t_infer - TIMER["forward"],
+        t_load,
+    ))
     class_ids = [active[c] for c in class_ids]
 
     # ---- CSV with scores: ALL captured candidates ----
@@ -527,6 +597,10 @@ def main():
     )
     parser.add_argument("--cpu-only", action="store_true")
     parser.add_argument(
+        "--speed_warmup", type=int, default=3,
+        help="Number of first images left out of the speed average (CUDA/cache warm-up).",
+    )
+    parser.add_argument(
         "--only_classes", type=str, default=None,
         help='Optional: run only these classes (comma-separated), e.g. "face-guard,safety-vest". '
              "Class ids still follow classes.txt. Omit to run all classes.",
@@ -580,6 +654,27 @@ def main():
     print("=" * 60)
     print(f"Done. Success: {n_ok}, Failed: {n_fail}, Total boxes: {total_boxes}")
     print(f"Output dir: {args.output_dir}")
+
+    # ---- Speed summary (same format as Ultralytics "Speed:") ----
+    rows = SPEED_ROWS[args.speed_warmup:] if len(SPEED_ROWS) > args.speed_warmup else SPEED_ROWS
+    if rows:
+        pre, inf, post = (1000.0 * float(np.mean([r[i] for r in rows])) for i in range(3))
+        load = 1000.0 * float(np.mean([r[3] for r in rows]))
+        total = pre + inf + post
+        device = resolve_device(args.cpu_only)
+        dev_name = torch.cuda.get_device_name(0) if device == "cuda" else "CPU"
+        print(f"Speed: {pre:.1f}ms preprocess, {inf:.1f}ms inference, {post:.1f}ms postprocess per image "
+              f"({len(rows)} images, first {len(SPEED_ROWS) - len(rows)} excluded as warm-up)")
+        print(f"Load : {load:.1f}ms per image to read/decode/resize (NOT in FPS, like the YOLO dataloader)")
+        print(f"FPS  : {1000.0 / total:.2f} (= 1000 / {total:.1f} ms)   | device: {dev_name} | "
+              f"prompt_mode: {args.prompt_mode} | classes run: {len(args.active_ids)}")
+        with open(os.path.join(args.output_dir, "speed.json"), "w", encoding="utf-8") as f:
+            json.dump({
+                "preprocess_ms": pre, "inference_ms": inf, "postprocess_ms": post, "load_ms_not_in_fps": load,
+                "total_ms": total, "fps": 1000.0 / total, "images_measured": len(rows),
+                "warmup_excluded": len(SPEED_ROWS) - len(rows), "device": dev_name,
+                "prompt_mode": args.prompt_mode, "classes_run": len(args.active_ids),
+            }, f, indent=2)
 
 
 if __name__ == "__main__":
