@@ -20,6 +20,9 @@ Bảng này là kết quả audit của 83 file tại `334088e`, không tính c�
 | Likely upstream | 1 | `groundingdino/version.py` |
 
 - "Custom" không có nghĩa là viết mới từ đầu.
+- Trong 13 file custom của `demo/`, 3 file đã bị xóa sau đó trên
+  `project-documentation-init` (xem "File custom đã xóa" trong `CODEBASE_MAP.md`).
+  Số liệu trong bảng vẫn giữ theo `334088e`.
 - `version.py`: đường dẫn có trong lịch sử upstream, chưa so blob bản cũ; có thể được
   `setup.py` (`write_version_file`) sinh ra (`INFERENCE`).
 
