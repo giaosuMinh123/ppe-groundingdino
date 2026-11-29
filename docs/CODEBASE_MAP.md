@@ -21,7 +21,7 @@ tại commit `334088e`. Thông tin và số dòng của `NEW` gắn với file t
 Quyết định này không chứng minh file đã chạy, đã được kiểm chứng, hay đã tạo ra
 số liệu nào. `OLD` vẫn được giữ trong repo.
 
-## 2. Cấu trúc (83 file tại `334088e`; 92 file tại `16810a2`)
+## 2. Cấu trúc (83 file tại `334088e`; 92 file tại `16810a2`; 89 file tại `c510687`)
 | Đường dẫn | Nội dung |
 |---|---|
 | `groundingdino/` | 42 file: `config/`, `datasets/`, `models/`, `util/` |
@@ -33,40 +33,58 @@ số liệu nào. `OLD` vẫn được giữ trong repo.
 Chín file thêm sau `334088e`: `demo/grounding_dino_ppe_optimized_timing_yolosync.py`,
 `CLAUDE.md`, 6 file trong `docs/` và `docs/tasks/TASK_TEMPLATE.md`.
 
+Ba file custom đã bị xóa khỏi branch `project-documentation-init` sau đó (xem cuối
+mục 3). Trạng thái này được kiểm tra tại `c510687`.
+
 Phân loại upstream và custom: `UPSTREAM_BASELINE.md`.
 
 ## 3. File custom trong `demo/`
 | File | Vai trò, function chính |
 |---|---|
 | `grounding_dino_ppe_optimized_timing_yolosync.py` | **Script inference chính thức** (DEC-09), thêm ở commit `16810a2`; xem mục 5 |
-| `grounding_dino_ppe_optimized.py` | Inference ảnh hoặc thư mục; `per_class` và `combined` |
-| `grounding_dino_ppe_optimized_timing.py` | Bản trên cộng đo thời gian; so với nó chỉ thêm dòng |
+| `grounding_dino_ppe_optimized_timing.py` | Inference ảnh hoặc thư mục (`per_class` và `combined`), có đo thời gian |
 | `evaluate_visualize.py` | Metric, report, biểu đồ |
-| `inference_on_a_image_3.py` | P1: inference một ảnh, mỗi prompt một forward; class, prompt, threshold hard-code |
 | `compare_yolo_txt.py` | P1: so GT với prediction của một ảnh |
 | `batch_infer_and_compare.py` | P1: chạy hàng loạt qua `subprocess` cho `pexels-photo-*.jpeg` |
 | `overall_eval_from_compare_csv.py` | P1: tổng hợp TP/FP/FN, P/R/F1 |
 | `draw_GT_boxes.py` | Vẽ GT box |
-| `classes.txt`, `classes_5.txt` | Danh sách class |
+| `classes.txt` | Danh sách class |
 | `synonyms.json`, `descriptions.json` | Mapping tên class sang text |
 | `packages_backup.txt` | Danh sách package; có vẻ là snapshot môi trường (`INFERENCE`) |
 
 Ở thư mục gốc: `Makefile` (target `infer` gọi `demo/inference_on_a_image.py`)
 và `local_changes.patch`.
 
+### File custom đã xóa
+Không còn trên `project-documentation-init` tại `c510687`. Mô tả dưới đây là lịch sử,
+theo file tại `334088e`. Lý do xóa chưa được ghi nhận.
+
+| File trong `demo/` | Commit xóa | Vai trò trước khi xóa |
+|---|---|---|
+| `grounding_dino_ppe_optimized.py` | `f916e29` | Inference ảnh hoặc thư mục; `per_class` và `combined`. Theo đọc tĩnh, `OLD` so với file này chỉ thêm dòng (đo thời gian) |
+| `inference_on_a_image_3.py` | `9da03de` | P1: inference một ảnh, mỗi prompt một forward; class, prompt, threshold hard-code |
+| `classes_5.txt` | `c510687` | Danh sách class |
+
 ## 4. Hai pipeline custom
 ```text
 P1: batch_infer_and_compare.py
-      ├─ inference_on_a_image_3.py → pred-<id>.txt/.jpg
+      ├─ --inference_script <path>   (script cũ inference_on_a_image_3.py đã xóa)
       └─ compare_yolo_txt.py       → comparison_*.txt/.csv
     overall_eval_from_compare_csv.py (chạy riêng) → overall_evaluation.txt/.csv
 
 P2: NEW (chính thức)                         → pred-<id>.csv/.txt/.jpg + speed.json
-    grounding_dino_ppe_optimized[_timing].py → pred-<id>.csv/.txt/.jpg (+ speed.json ở bản timing)
+    OLD                                      → pred-<id>.csv/.txt/.jpg + speed.json
     evaluate_visualize.py (chạy riêng)       → report, CSV, JSON, PNG
 ```
 `NEW` là script inference chính thức của nhánh P2. Theo đọc tĩnh, format và tên file
 CSV/TXT/JPG giữ như `OLD`.
+
+**Trạng thái P1:** thiếu script inference cũ. Tại `c510687`,
+`batch_infer_and_compare.py` bắt buộc tham số `--inference_script`; help của tham số
+này vẫn ghi `inference_on_a_image_3.py` (L26–30). Script gọi file được truyền vào,
+rồi chờ `pred-<id>.txt` (L127–143). Chưa có quyết định bỏ P1. Chưa có script nào được
+công nhận là bản thay thế, và `inference_on_a_image.py` **chưa** được công nhận là
+tương đương. Khả năng chạy P1 với script khác: chưa kiểm chứng.
 
 Pipeline và script nào tạo ra số liệu đã báo cáo: `UNKNOWN`.
 
@@ -110,7 +128,8 @@ Box là `cxcywh` chuẩn hóa. `<id>` là phần sau dấu `-` cuối của tên
 - `batched_nms` chạy trên device (`OLD`: CPU).
 - Đổi ranh giới timing. Format CSV/TXT/JPG giữ nguyên.
 - `load_image` (L179–190) không còn được gọi, dù docstring vẫn nhắc tới (L206, L274).
-  Lệnh ví dụ ở L45 và L48 còn ghi tên `grounding_dino_ppe_optimized.py`.
+  Lệnh ví dụ ở L45 và L48 còn ghi tên `grounding_dino_ppe_optimized.py`, file đã xóa.
+  `OLD` (L45, L48) và docstring của `EVAL` (L23) cũng còn ghi tên này.
 
 Prediction của hai bản có bằng nhau về số hay không: `UNKNOWN`.
 `EXTERNAL`: source `torchvision` nhánh `main` chọn thuật toán `batched_nms` theo
